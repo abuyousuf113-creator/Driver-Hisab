@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4c542">
+<meta name="description" content="ড্রাইভারদের দৈনিক আয়, খরচ ও ট্রিপের হিসাব">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>DRIVER হিসাব</title>
+<style>
+:root{--bg:#f4f0e6;--ink:#171717;--muted:#68645c;--yellow:#f4c542;--green:#167447;--red:#b83232;--line:#242424}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans Bengali","Arial",sans-serif}
+header{background:var(--yellow);border-bottom:3px solid var(--ink);padding:18px 16px 16px}
+.head{max-width:760px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:25px;margin:0;font-weight:950;letter-spacing:-.5px}.sub{font-size:12px;margin-top:4px}
+.pill{border:2px solid var(--ink);padding:6px 9px;font-weight:800;font-size:11px;background:#fff}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:14px;background:#fff}
+.card small{color:var(--muted);font-weight:700}.amount{font-size:25px;font-weight:950;margin-top:7px;overflow-wrap:anywhere}
+.profit{grid-column:1/-1;background:var(--ink);color:#fff}.profit small{color:#ddd}.profit .amount{color:var(--yellow);font-size:31px}
+.section{margin-top:22px}.section h2{font-size:18px;margin:0 0 12px;font-weight:950}
+.panel{border:2px solid var(--ink);background:#fff;padding:14px;box-shadow:4px 4px 0 var(--ink)}
+label{display:block;font-size:12px;font-weight:850;margin:0 0 6px}
+input,textarea,select{width:100%;border:2px solid var(--ink);border-radius:0;padding:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink);min-width:0}
+textarea{resize:vertical;min-height:68px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.full{grid-column:1/-1}
+button{border:2px solid var(--ink);background:var(--yellow);color:var(--ink);font-weight:950;font-size:15px;padding:13px 14px;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.submit{width:100%;margin-top:14px}.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{flex:1;background:#fff}.tab.active{background:var(--yellow)}
+.trip{border:2px solid var(--ink);background:#fff;padding:13px;margin-bottom:10px}
+.triptop{display:flex;justify-content:space-between;gap:8px;font-weight:950;font-size:16px}
+.tripmeta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;font-size:12px}
+.tripmeta b{display:block;font-size:15px;margin-top:4px}
+.tripnote{font-size:12px;color:var(--muted);margin-top:8px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.muted{color:var(--muted);font-size:12px}.green{color:var(--green)}.red{color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.tools button{font-size:12px;padding:9px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}
+@media(max-width:420px){.amount{font-size:22px}.fields{gap:9px}main{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>DRIVER হিসাব 🚕</h1><div class="sub">আপনার প্রতিদিনের আয়-ব্যয়ের খাতা</div></div><div class="pill">MY হিসাব</div></div></header>
+<main>
+  <div class="summary">
+    <div class="card"><small>মোট আয়</small><div class="amount green" id="incomeTotal">৳০</div></div>
+    <div class="card"><small>মোট খরচ</small><div class="amount red" id="expenseTotal">৳০</div></div>
+    <div class="card profit"><small>সব মিলিয়ে লাভ / বাকি</small><div class="amount" id="balanceTotal">৳০</div></div>
+  </div>
+
+  <section class="section">
+    <h2>নতুন হিসাব যোগ করুন</h2>
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" id="tripTab" type="button">🚕 ট্রিপ</button>
+        <button class="tab" id="otherTab" type="button">＋ আলাদা আয়/খরচ</button>
+      </div>
+      <form id="tripForm">
+        <div class="fields">
+          <div class="field"><label for="from">কোথা থেকে</label><input id="from" placeholder="যেমন: কুমিল্লা" required></div>
+          <div class="field"><label for="to">কোথায় গেছেন</label><input id="to" placeholder="যেমন: ঢাকা" required></div>
+          <div class="field"><label for="fare">ভাড়া / আয় (টাকা)</label><input id="fare" type="number" min="0" step="1" inputmode="decimal" placeholder="5000" required></div>
+          <div class="field"><label for="cost">এই ট্রিপের খরচ (টাকা)</label><input id="cost" type="number" min="0" step="1" inputmode="decimal" placeholder="2000" required></div>
+          <div class="field full"><label for="tripDate">তারিখ</label><input id="tripDate" type="date" required></div>
+          <div class="field full"><label for="tripNote">বিস্তারিত (ঐচ্ছিক)</label><textarea id="tripNote" placeholder="যেমন: তেল, টোল, খাবার"></textarea></div>
+        </div>
+        <button class="submit" type="submit">＋ ট্রিপ যোগ করুন</button>
+      </form>
+      <form id="otherForm" hidden>
+        <div class="fields">
+          <div class="field"><label for="kind">ধরন</label><select id="kind"><option value="income">অতিরিক্ত আয়</option><option value="expense">অতিরিক্ত খরচ</option></select></div>
+          <div class="field"><label for="otherAmount">টাকার পরিমাণ</label><input id="otherAmount" type="number" min="0" step="1" inputmode="decimal" placeholder="500" required></div>
+          <div class="field full"><label for="otherDesc">বিবরণ</label><input id="otherDesc" placeholder="যেমন: গাড়ি ভাড়া / মেরামত" required></div>
+          <div class="field full"><label for="otherDate">তারিখ</label><input id="otherDate" type="date" required></div>
+        </div>
+        <button class="submit" type="submit">＋ হিসাব যোগ করুন</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="row"><h2>হিসাবের রিপোর্ট</h2><select id="period" style="width:auto;padding:7px;font-size:13px"><option value="all">সব সময়</option><option value="today">আজ</option><option value="month">এই মাস</option></select></div>
+    <div class="panel">
+      <div class="row"><span class="muted">নির্বাচিত সময়ের আয়</span><b id="periodIncome">৳০</b></div>
+      <div class="row" style="margin-top:10px"><span class="muted">নির্বাচিত সময়ের খরচ</span><b id="periodExpense">৳০</b></div>
+      <div class="row" style="margin-top:10px"><span class="muted">নির্বাচিত সময়ের লাভ</span><b id="periodProfit" class="green">৳০</b></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="row"><h2>ট্রিপ ও হিসাবের ইতিহাস</h2><span class="muted" id="entryCount">০টি</span></div>
+    <div id="history"></div>
+    <div class="tools"><button type="button" id="exportBtn">হিসাব ডাউনলোড (CSV)</button><button type="button" id="backupBtn">ব্যাকআপ কপি</button><button type="button" id="importBtn">ব্যাকআপ ফেরত</button><input id="importFile" type="file" accept="application/json" hidden></div>
+  </section>
+  <footer>আপনার তথ্য এই ডিভাইসের ব্রাউজারে সংরক্ষিত থাকবে। নিয়মিত ব্যাকআপ রাখুন।</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>'৳'+Number(n||0).toLocaleString('bn-BD');
+const today=()=>new Date().toLocaleDateString('en-CA');
+$('tripDate').value=today();$('otherDate').value=today();
+let entries=[];
+try{entries=JSON.parse(localStorage.getItem('driverHisabEntries')||'[]');if(!Array.isArray(entries))entries=[]}catch(e){entries=[]}
+const save=()=>localStorage.setItem('driverHisabEntries',JSON.stringify(entries));
+function totals(list){return list.reduce((a,x)=>{a.income+=x.type==='income'?x.amount:0;a.expense+=x.type==='expense'?x.amount:0;return a},{income:0,expense:0})}
+function render(){
+ const t=totals(entries);$('incomeTotal').textContent=money(t.income);$('expenseTotal').textContent=money(t.expense);$('balanceTotal').textContent=money(t.income-t.expense);
+ const p=$('period').value, now=today(), month=now.slice(0,7);
+ const selected=entries.filter(x=>p==='all'||(p==='today'&&x.date===now)||(p==='month'&&x.date.slice(0,7)===month));
+ const pt=totals(selected);$('periodIncome').textContent=money(pt.income);$('periodExpense').textContent=money(pt.expense);$('periodProfit').textContent=money(pt.income-pt.expense);
+ $('entryCount').textContent=entries.length.toLocaleString('bn-BD')+'টি';
+ const h=$('history');h.innerHTML='';
+ if(!entries.length){h.innerHTML='<div class="panel empty">এখনো কোনো হিসাব যোগ করা হয়নি।<br>প্রথম ট্রিপটি যোগ করুন।</div>';return}
+ [...entries].sort((a,b)=>b.created-a.created).forEach(x=>{
+  const div=document.createElement('article');div.className='trip';
+  const title=x.type==='trip'?`${x.from} → ${x.to}`:(x.type==='income'?'অতিরিক্ত আয়':'অতিরিক্ত খরচ')+' · '+x.description;
+  const detail=x.type==='trip'?`<div class="tripmeta"><div>ভাড়া<b class="green">${money(x.amount)}</b></div><div>খরচ<b class="red">${money(x.cost)}</b></div><div>লাভ<b>${money(x.amount-x.cost)}</b></div></div>`:`<div class="tripmeta"><div>${x.type==='income'?'আয়':'খরচ'}<b class="${x.type==='income'?'green':'red'}">${money(x.amount)}</b></div></div>`;
+  div.innerHTML=`<div class="triptop"><span></span><span class="muted"></span></div>${detail}<div class="tripnote"></div><div class="row" style="margin-top:10px"><span class="muted"></span><button type="button" style="padding:6px 9px;font-size:11px;box-shadow:none" data-delete="${x.id}">মুছুন</button></div>`;
+  div.querySelector('.triptop span:first-child').textContent=title;div.querySelector('.triptop span:last-child').textContent=x.date;
+  div.querySelector('.tripnote').textContent=x.note||'';div.querySelector('.row .muted').textContent=x.type==='trip'?'ট্রিপ':'এন্ট্রি';
+  h.appendChild(div);
+ });
+ h.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>{if(confirm('এই হিসাবটি মুছে ফেলবেন?')){entries=entries.filter(x=>x.id!==b.dataset.delete);save();render()}}));
+}
+function switchTab(which){const trip=which==='trip';$('tripForm').hidden=!trip;$('otherForm').hidden=trip;$('tripTab').classList.toggle('active',trip);$('otherTab').classList.toggle('active',!trip)}
+$('tripTab').onclick=()=>switchTab('trip');$('otherTab').onclick=()=>switchTab('other');
+$('tripForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('fare').value),cost=Number($('cost').value);if(amount<0||cost<0)return;entries.push({id:crypto.randomUUID(),type:'trip',from:$('from').value.trim(),to:$('to').value.trim(),amount,cost,date:$('tripDate').value,note:$('tripNote').value.trim(),created:Date.now()});save();$('tripForm').reset();$('tripDate').value=today();render();alert('ট্রিপ যোগ হয়েছে! লাভ: '+money(amount-cost))});
+$('otherForm').addEventListener('submit',e=>{e.preventDefault();entries.push({id:crypto.randomUUID(),type:$('kind').value,amount:Number($('otherAmount').value),description:$('otherDesc').value.trim(),date:$('otherDate').value,note:'',created:Date.now()});save();$('otherForm').reset();$('otherDate').value=today();render();alert('হিসাব যোগ হয়েছে!')});
+$('period').onchange=render;
+$('exportBtn').onclick=()=>{const rows=[['তারিখ','ধরন','কোথা থেকে','কোথায়','বিবরণ','আয়/ভাড়া','খরচ','লাভ'] ,...entries.map(x=>[x.date,x.type,x.from||'',x.to||'',x.description||x.note||'',x.amount,x.type==='trip'?x.cost: (x.type==='expense'?x.amount:0),x.type==='trip'?x.amount-x.cost:(x.type==='income'?x.amount:-x.amount)])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='driver-hisab.csv';a.click();URL.revokeObjectURL(a.href)};
+$('backupBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(entries,null,2)],{type:'application/json'}));a.download='driver-hisab-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();if(confirm('বর্তমান হিসাবের সঙ্গে ব্যাকআপের হিসাব যোগ করবেন?')){entries=[...entries,...data];save();render();alert('ব্যাকআপ যোগ হয়েছে')}}catch(err){alert('ব্যাকআপ ফাইলটি সঠিক নয়')}e.target.value=''};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
